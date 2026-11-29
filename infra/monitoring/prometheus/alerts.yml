@@ -3,11 +3,12 @@
 # summary는 메시지 첫 줄, description은 지금 값이다.
 # 횟수는 1분 동안의 최댓값 - 최솟값으로 센다. increase()는 구간 끝을 추정으로 늘려서
 # 403 12번이 "18회"로 찍히므로 경보(메시지에 숫자가 나간다)에는 쓰지 않는다. 대시보드 그래프는 increase()다.
+# 최댓값 - 최솟값은 카운터가 0으로 돌아가면(API 재시작) 이전 누적값을 횟수로 세므로, 1분 안에 재시작한 시리즈는 뺀다(unless resets).
 groups:
   - name: teamup-security
     rules:
       - alert: LoginFailureBurst
-        expr: sum(max_over_time(teamup_security_events_total{event="unauthorized",code="INVALID_CREDENTIALS"}[1m]) - min_over_time(teamup_security_events_total{event="unauthorized",code="INVALID_CREDENTIALS"}[1m])) >= 5
+        expr: sum((max_over_time(teamup_security_events_total{event="unauthorized",code="INVALID_CREDENTIALS"}[1m]) - min_over_time(teamup_security_events_total{event="unauthorized",code="INVALID_CREDENTIALS"}[1m])) unless resets(teamup_security_events_total{event="unauthorized",code="INVALID_CREDENTIALS"}[1m]) > 0) >= 5
         for: 0m
         labels:
           severity: warning
@@ -16,7 +17,7 @@ groups:
           description: '최근 1분 로그인 실패 {{ printf "%.0f" $value }}회'
 
       - alert: ForbiddenBurst
-        expr: sum(max_over_time(teamup_security_events_total{event="forbidden"}[1m]) - min_over_time(teamup_security_events_total{event="forbidden"}[1m])) >= 10
+        expr: sum((max_over_time(teamup_security_events_total{event="forbidden"}[1m]) - min_over_time(teamup_security_events_total{event="forbidden"}[1m])) unless resets(teamup_security_events_total{event="forbidden"}[1m]) > 0) >= 10
         for: 0m
         labels:
           severity: warning
@@ -26,7 +27,7 @@ groups:
 
       # 공격성 차단만 센다: 마스킹(PII_*), 가드 장애(GUARD_UNAVAILABLE), 이력 위조(FORGED_HISTORY)는 뺀다(차단율 패널과 같은 기준).
       - alert: ChatGuardBlockBurst
-        expr: sum(max_over_time(teamup_security_events_total{event="chat_input_blocked",code!~"PII_.*|GUARD_UNAVAILABLE|FORGED_HISTORY"}[1m]) - min_over_time(teamup_security_events_total{event="chat_input_blocked",code!~"PII_.*|GUARD_UNAVAILABLE|FORGED_HISTORY"}[1m])) >= 3
+        expr: sum((max_over_time(teamup_security_events_total{event="chat_input_blocked",code!~"PII_.*|GUARD_UNAVAILABLE|FORGED_HISTORY"}[1m]) - min_over_time(teamup_security_events_total{event="chat_input_blocked",code!~"PII_.*|GUARD_UNAVAILABLE|FORGED_HISTORY"}[1m])) unless resets(teamup_security_events_total{event="chat_input_blocked",code!~"PII_.*|GUARD_UNAVAILABLE|FORGED_HISTORY"}[1m]) > 0) >= 3
         for: 0m
         labels:
           severity: warning
