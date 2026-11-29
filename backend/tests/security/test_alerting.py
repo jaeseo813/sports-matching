@@ -77,6 +77,8 @@ def test_rules_count_exactly() -> None:
         assert expr, rule
         assert "increase(" not in expr.group(1), expr.group(1)
         assert "max_over_time(" in expr.group(1) and "min_over_time(" in expr.group(1)
+        # API 재시작으로 카운터가 0이 되면 최댓값 - 최솟값이 이전 누적값이 되므로 그 구간은 뺀다.
+        assert "unless resets(" in expr.group(1), expr.group(1)
 
 
 def test_chat_alert_uses_same_exclusions_as_block_rate() -> None:
